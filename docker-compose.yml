@@ -1,0 +1,176 @@
+
+services:
+  # ----------------------------------------------------
+  # MongoDB
+  # ----------------------------------------------------
+  mongo:
+    image: mongo:6.0
+    container_name: mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # ----------------------------------------------------
+  # Redis (for cache, queues, session)
+  # ----------------------------------------------------
+  redis:
+    image: redis:alpine
+    container_name: redis
+    restart: always
+    ports:
+      - "6379:6379"
+
+  # ----------------------------------------------------
+  # API GATEWAY
+  # ----------------------------------------------------
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    restart: always
+    ports:
+      - "5000:5000"
+    depends_on:
+      - user-service
+      - pharmacy-service
+      - wholesaler-service
+      - order-service
+      # - payment-service
+      - notification-service
+      # - order-delivery-service
+      # - prescription-ai-service
+    environment:
+      - PORT=5000
+
+  # ----------------------------------------------------
+  # USER SERVICE
+  # ----------------------------------------------------
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    restart: always
+    ports:
+      - "5001:5001"
+    depends_on:
+      - mongo
+      - redis
+    environment:
+      - PORT=5001
+      - MONGO_URI=mongodb://mongo:27017/user_service
+      - REDIS_HOST=redis
+
+  # ----------------------------------------------------
+  # PHARMACY SERVICE
+  # ----------------------------------------------------
+  pharmacy-service:
+    build: ./pharmacy-service
+    container_name: pharmacy-service
+    restart: always
+    ports:
+      - "5002:5002"
+    depends_on:
+      - mongo
+    environment:
+      - PORT=5002
+      - MONGO_URI=mongodb://mongo:27017/pharmacy_service
+
+  # ----------------------------------------------------
+  # WHOLESALER SERVICE
+  # ----------------------------------------------------
+  wholesaler-service:
+    build: ./wholesaler-service
+    container_name: wholesaler-service
+    restart: always
+    ports:
+      - "5003:5003"
+    depends_on:
+      - mongo
+    environment:
+      - PORT=5003
+      - MONGO_URI=mongodb://mongo:27017/wholesaler_service
+
+  # ----------------------------------------------------
+  # ORDER SERVICE
+  # ----------------------------------------------------
+  order-service:
+    build: ./order-service
+    container_name: order-service
+    restart: always
+    ports:
+      - "5004:5004"
+    depends_on:
+      - mongo
+      - user-service
+      - pharmacy-service
+      - wholesaler-service
+    environment:
+      - PORT=5004
+      - MONGO_URI=mongodb://mongo:27017/order_service
+
+  # ----------------------------------------------------
+  # ORDER DELIVERY SERVICE
+  # ----------------------------------------------------
+  # order-delivery-service:
+  #   build: ./order-delivery-service
+  #   container_name: order-delivery-service
+  #   restart: always
+  #   ports:
+  #     - "5005:5005"
+  #   depends_on:
+  #     - mongo
+  #   environment:
+  #     - PORT=5005
+  #     - MONGO_URI=mongodb://mongo:27017/order_delivery_service
+
+  # ----------------------------------------------------
+  # PAYMENT SERVICE
+  # ----------------------------------------------------
+  # payment-service:
+  #   build: ./payment-service
+  #   container_name: payment-service
+  #   restart: always
+  #   ports:
+  #     - "5006:5006"
+  #   depends_on:
+  #     - mongo
+  #   environment:
+  #     - PORT=5006
+  #     - MONGO_URI=mongodb://mongo:27017/payment_service
+
+  # ----------------------------------------------------
+  # NOTIFICATION SERVICE
+  # ----------------------------------------------------
+  notification-service:
+    build: ./notification-service
+    container_name: notification-service
+    restart: always
+    ports:
+      - "4500:5007"
+    depends_on:
+      - redis
+    environment:
+      - PORT=5007
+      - REDIS_HOST=redis
+
+  # ----------------------------------------------------
+  # PRESCRIPTION AI SERVICE
+  # ----------------------------------------------------
+  # prescription-ai-service:
+  #   build: ./prescription-ai-service
+  #   container_name: prescription-ai-service
+  #   restart: always
+  #   ports:
+  #     - "5008:5008"
+  #   depends_on:
+  #     - mongo
+  #   environment:
+  #     - PORT=5008
+  #     - MONGO_URI=mongodb://mongo:27017/prescription_ai_service
+
+
+# ----------------------------------------------------
+# VOLUMES
+# ----------------------------------------------------
+volumes:
+  mongo_data:
